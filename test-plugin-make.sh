@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Tests for the help, plugin-install, and plugin-update targets of the Makefile.
-# The tests use "make -n" or "make help", so they do not change the Claude Code
-# configuration.
+# Tests for the help, plugin-install, and plugin-update targets of the Makefile,
+# and for the Emacs command that the test targets use.
+# The tests do not change the Claude Code configuration.
 set -u
 
 failures=0
@@ -68,11 +68,36 @@ test_help_does_not_read_the_manifest() {
   fi
 }
 
+# The Emacs batch command that the test targets use.
+batch_command() {
+  make -s --eval 'print-batch: ; $(info $(BATCH))' print-batch
+}
+
+test_batch_loads_source_newer_than_its_elc() {
+  local dir actual
+  dir=$(mktemp -d)
+  printf "(defconst probe-value 'old)\n(provide 'probe)\n" >"$dir/probe.el"
+  "${EMACS:-emacs}" --batch -f batch-byte-compile "$dir/probe.el" >/dev/null 2>&1
+  if [[ ! -f "$dir/probe.elc" ]]; then
+    rm -rf "$dir"
+    check "batch loads a source newer than its .elc" "probe.elc" "no probe.elc"
+    return
+  fi
+  printf "(defconst probe-value 'new)\n(provide 'probe)\n" >"$dir/probe.el"
+  touch -d "@$(( $(date +%s) + 60 ))" "$dir/probe.el"
+  # bash -c parses the quotes in the command, as make does.
+  actual=$(bash -c "$(batch_command)"' -L "$1" --eval "$2"' _ "$dir" \
+             "(progn (require 'probe) (princ probe-value))" 2>/dev/null)
+  rm -rf "$dir"
+  check "batch loads a source newer than its .elc" "new" "$actual"
+}
+
 test_dry_run_prints_the_cli_commands
 test_missing_name_stops_make
 test_help_lists_each_other_target_with_a_description
 test_help_does_not_list_itself
 test_help_does_not_read_the_manifest
+test_batch_loads_source_newer_than_its_elc
 
-echo "Ran 5 tests, $failures unexpected"
+echo "Ran 6 tests, $failures unexpected"
 exit $((failures > 0))

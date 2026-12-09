@@ -16,7 +16,11 @@ PKG_INIT = --eval '(require (quote package))' \
   --eval '(add-to-list (quote package-archives) (cons "melpa" "https://melpa.org/packages/"))' \
   --eval '(package-initialize)'
 
-BATCH = $(EMACS) --batch -L .
+# BATCH is the Emacs command of every test target.  test-plugin-make.sh
+# reads this variable, so keep its name.
+# load-prefer-newer: `make compile' leaves .elc files.  Without it, a test
+# loads an old .elc file in place of a newer source file.
+BATCH = $(EMACS) --batch -L . --eval '(setq load-prefer-newer t)'
 BATCH_FULL = $(BATCH) \
   -L $(GPTEL_DIR) \
   -L $(TRANSIENT_DIR) \
