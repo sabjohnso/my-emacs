@@ -416,6 +416,27 @@ BODY can use `file' and `buffer'; BODY sets `buffer'."
     (setq buffer (my-claude-transcript-open file))
     (should (eq (buffer-local-value 'major-mode buffer) 'gfm-view-mode))))
 
+;;; --- Line wrap ---
+
+(ert-deftest my-claude-transcript-buffer-wraps-at-words ()
+  "Long lines wrap at word boundaries; they are not cut off."
+  (test-my-transcript--with-file (list test-my-transcript--prompt)
+    (setq buffer (my-claude-transcript-open file))
+    (with-current-buffer buffer
+      (should word-wrap)
+      (should-not truncate-lines))))
+
+(ert-deftest my-claude-transcript-buffer-indents-continuation-lines ()
+  "A continuation line of a list item gets the indent of the item text."
+  (test-my-transcript--with-file
+      (list "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"- one two three\"}]}}")
+    (setq buffer (my-claude-transcript-open file))
+    (with-current-buffer buffer
+      (jit-lock-fontify-now)
+      (goto-char (point-min))
+      (search-forward "two")
+      (should (equal (get-text-property (point) 'wrap-prefix) "  ")))))
+
 ;;; --- The command ---
 
 (ert-deftest my-claude-transcript-command-opens-newest ()

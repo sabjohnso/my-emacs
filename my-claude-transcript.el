@@ -28,6 +28,7 @@
 (require 'cl-lib)
 (require 'filenotify)
 (require 'seq)
+(require 'visual-wrap)
 
 (defgroup my-claude-transcript nil
   "Show Claude Code session transcripts."
@@ -81,7 +82,7 @@ If a buffer already shows FILE, return that buffer."
     (with-current-buffer buffer
       (unless (equal my-claude-transcript--file file)
         (my-claude-transcript-follow-mode -1)
-        (my-claude-transcript--display-mode)
+        (my-claude-transcript--set-up-view)
         (setq-local my-claude-transcript--file file)
         (my-claude-transcript--revert)
         (my-claude-transcript-follow-mode 1)))
@@ -120,12 +121,28 @@ again from its start."
           (substring (file-name-base file) 0
                      (min 8 (length (file-name-base file))))))
 
+(defun my-claude-transcript--set-up-view ()
+  "Make the current buffer a read-only Markdown view with word wrap.
+The wrap comes after the major mode, because a change of the major
+mode turns off the minor modes of the buffer."
+  (my-claude-transcript--display-mode)
+  (my-claude-transcript--wrap-lines))
+
 (defun my-claude-transcript--display-mode ()
   "Set the major mode of the current buffer to a read-only Markdown view.
 Use `special-mode' when markdown-mode is not available."
   (if (fboundp 'gfm-view-mode)
       (gfm-view-mode)
     (special-mode)))
+
+(defun my-claude-transcript--wrap-lines ()
+  "Wrap long lines at word boundaries, at the width of the window.
+Continuation lines get the indent of the line that they continue, for
+example the indent of a list item or a quote.  Emacs does the layout
+again when the window width changes, and the buffer text does not
+change."
+  (visual-line-mode 1)
+  (visual-wrap-prefix-mode 1))
 
 (defun my-claude-transcript--revert (&rest _)
   "Show the transcript file of the current buffer again from its start."
