@@ -589,6 +589,13 @@ as the marker for \"nothing recorded yet\"."
       (should (eq (lookup-key (current-local-map) (kbd "C-c C-k"))
                   #'my-claude-kill-agents)))))
 
+(ert-deftest my-llm-vterm-keymap-binds-transcript ()
+  "C-c C-l shows the transcript of the session in a separate buffer."
+  (with-temp-buffer
+    (my--llm-vterm-setup-keymap)
+    (should (eq (lookup-key (current-local-map) (kbd "C-c C-l"))
+                #'my-claude-transcript))))
+
 (ert-deftest my-llm-vterm-keymap-install-adopts-a-replaced-map ()
   "A map installed by someone else becomes the base of the next install.
 Otherwise a later install — on vterm's copy-mode exit, say —

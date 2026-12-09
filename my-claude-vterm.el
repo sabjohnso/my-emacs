@@ -12,10 +12,13 @@
 ;; - Suggestion text invisible (SGR 2 dim not supported by libvterm)
 ;; - No cursor cue when buffer is unfocused or in copy-mode
 ;; - Prompt out of view when a window shows the buffer again (all vterm buffers)
+;; - Lost scrollback: C-c C-l shows the session transcript (my-claude-transcript.el)
 ;;
 ;; Techniques cherry-picked from claude-code.el and claudemacs.
 
 (require 'cl-lib)
+;; The transcript viewer is a separate module.  Load it on first use.
+(autoload 'my-claude-transcript "my-claude-transcript" nil t)
 
 (use-package vterm
   :ensure t
@@ -1042,6 +1045,7 @@ those characters happen to mean."
     ("C-c C-k" . my-claude-kill-agents)
     ("C-c C-v" . my-vterm-send-next-key)
     ("C-c C-q" . my-claude-quit)
+    ("C-c C-l" . my-claude-transcript)
     ("<f5>"    . compile))
   "Alist of key sequence to command for LLM vterm buffers.
 The C-c prefix is available because C-c is itself listed in
