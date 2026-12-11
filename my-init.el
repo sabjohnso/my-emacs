@@ -974,7 +974,6 @@ commands to use in that buffer."
 (add-hook 'python-mode-hook 'my-reading-mode)
 (add-hook 'nxml-mode-hook 'my-reading-mode)
 (add-hook 'json-mode-hook 'my-reading-mode)
-(add-hook 'emacs-lisp-mode-hook 'my-reading-mode)
 (add-hook 'org-mode-hook 'read-only-mode)
 
 
