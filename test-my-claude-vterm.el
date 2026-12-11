@@ -122,13 +122,13 @@
           (should (null (my--claude-stale-sockets "myproject"))))
       (delete-directory tmpdir t))))
 
-;;; --- my--claude-ensure-server ---
+;;; --- my-claude-ensure-server ---
 
 (ert-deftest my-claude-ensure-server-existing-server ()
   "When server-process is non-nil, returns existing server-name."
   (let ((server-process t)
         (server-name "existing-server"))
-    (should (string= (my--claude-ensure-server) "existing-server"))))
+    (should (string= (my-claude-ensure-server) "existing-server"))))
 
 ;;; --- my--llm-resume-args ---
 
@@ -1168,12 +1168,12 @@ Kill the buffers after BODY."
         (should (eq result (cdr (assq first alist))))
       (should-not result))))
 
-;;; --- my--claude-session-buffer ---
+;;; --- my-claude-session-buffer ---
 
 (ert-deftest my-claude-session-buffer-finds-process-buffer ()
   "The PID of a buffer process finds that buffer."
   (test-my-claude--with-process-buffer buffer
-    (should (eq (my--claude-session-buffer
+    (should (eq (my-claude-session-buffer
                  (process-id (get-buffer-process buffer)))
                 buffer))))
 
@@ -1182,11 +1182,11 @@ Kill the buffers after BODY."
   (let (pid)
     (test-my-claude--with-process-buffer buffer
       (setq pid (process-id (get-buffer-process buffer))))
-    (should-not (my--claude-session-buffer pid))))
+    (should-not (my-claude-session-buffer pid))))
 
 (ert-deftest my-claude-session-buffer-no-match ()
   "The chain of this Emacs contains no buffer process."
-  (should-not (my--claude-session-buffer (emacs-pid))))
+  (should-not (my-claude-session-buffer (emacs-pid))))
 
 (ert-deftest my-claude-session-buffer-laws ()
   "The lookup matches the parent chain of PID against the process buffers."
@@ -1198,9 +1198,42 @@ Kill the buffers after BODY."
     (cl-letf (((symbol-function 'my--claude-process-parent-pid) parent)
               ((symbol-function 'my--claude-process-buffer-alist)
                (lambda () alist)))
-      (should (eq (my--claude-session-buffer pid)
+      (should (eq (my-claude-session-buffer pid)
                   (my--claude-match-session-buffer
                    (my--claude-ancestor-pids pid parent) alist))))))
+
+(ert-deftest my-claude-session-buffer-finds-provider-buffer ()
+  "A provider can map a process that has no buffer to a session buffer."
+  (test-my-claude--with-buffers (buffer)
+    (let* ((process (make-process :name "test-provider" :noquery t
+                                  :command '("sleep" "60")))
+           (pid     (process-id process))
+           (my-claude-session-buffer-alist-functions
+            (list (lambda () (list (cons pid buffer))))))
+      (unwind-protect
+          (should (eq (my-claude-session-buffer pid) buffer))
+        (delete-process process)))))
+
+;;; --- my--claude-process-buffer-alist ---
+
+(ert-deftest my-claude-process-buffer-alist-appends-providers ()
+  "The alist is the alists of the providers, in the order of the providers."
+  (test-my-claude--for-random-cases
+      ((alists (cl-loop repeat (random 5)
+                        collect (test-my-claude--random-pid-alist)))
+       (my-claude-session-buffer-alist-functions
+        (mapcar (lambda (alist) (lambda () alist)) alists)))
+    (should (equal (my--claude-process-buffer-alist)
+                   (apply #'append alists)))))
+
+(ert-deftest my-claude-process-buffer-alist-isolates-failed-provider ()
+  "A provider that signals an error gives no entries, and others still work."
+  (let ((my-claude-session-buffer-alist-functions
+         (list (lambda () (error "Provider failed"))
+               (lambda () '((7 . buffer-7))))))
+    (should (equal (let ((inhibit-message t))
+                     (my--claude-process-buffer-alist))
+                   '((7 . buffer-7))))))
 
 ;;; --- my--claude-most-recent-window ---
 

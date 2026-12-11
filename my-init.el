@@ -964,6 +964,8 @@ commands to use in that buffer."
 (my-fold-ellipsis-setup)
 (require 'my-gptel)
 (require 'my-claude-vterm)
+(require 'my-agent-shell)
+(my-agent-shell-setup)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;

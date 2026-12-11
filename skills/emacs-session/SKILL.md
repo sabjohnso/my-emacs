@@ -23,9 +23,14 @@ to find the buffer of the user.
 The shell of each Bash tool call is a child process of this session.
 Pass its process identifier (PID), `$$`, to the `my-claude-session-*`
 functions of `my-claude-vterm.el`. They follow the chain of parent
-processes to the vterm buffer of this session. If Emacs reports that
-such a function is void, `my-claude-vterm.el` is not loaded. Report
-that to the user.
+processes to the buffer of this session. That buffer is a vterm
+buffer or an agent-shell buffer. If Emacs reports that such a
+function is void, `my-claude-vterm.el` is not loaded. Report that to
+the user. If Emacs reports no session buffer in an agent-shell
+session, evaluate `(featurep 'my-agent-shell)`. If the result is nil,
+`my-agent-shell.el` is not loaded. Otherwise, the agent process of
+the session is not in the parent chain of `$$`. Report the cause to
+the user.
 
 ## Common operations
 

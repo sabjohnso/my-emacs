@@ -226,7 +226,7 @@ emacsclient."
                           "-s" socket-name
                           "--eval" "(server-force-delete)")))))))
 
-(defun my--claude-ensure-server ()
+(defun my-claude-ensure-server ()
   "Ensure an Emacs server is running and return its name.
 If `server-process' is already non-nil, return the existing
 `server-name' without disruption.  Otherwise, clean stale
@@ -259,7 +259,10 @@ will find the correct server automatically."
 ;; One Emacs server can serve several Claude Code sessions.  The
 ;; socket identifies the server, not the session.  A shell of a
 ;; session gives its process ID (PID); the chain of parent processes
-;; of that PID contains the vterm process of the session buffer.
+;; of that PID contains the agent process of the session buffer.
+;; For vterm, that process is the process of the buffer.  For other
+;; session types, a function in `my-claude-session-buffer-alist-functions'
+;; gives the buffer.
 
 (defun my-claude-session-read-buffer (pid)
   "Return the text of the buffer that the user works in next to PID.
@@ -290,10 +293,10 @@ window does not change."
 
 (defun my--claude-require-session (pid)
   "Return the session buffer of PID, or signal a `user-error'."
-  (or (my--claude-session-buffer pid)
+  (or (my-claude-session-buffer pid)
       (user-error "No Claude Code session buffer for PID %d" pid)))
 
-(defun my--claude-session-buffer (pid)
+(defun my-claude-session-buffer (pid)
   "Return the buffer whose process is PID or a parent of PID.
 Return nil when no buffer has such a process."
   (my--claude-match-session-buffer
@@ -319,7 +322,31 @@ list already contains."
   "Return the buffer of the first of PIDS in PID-BUFFER-ALIST, or nil."
   (seq-some (lambda (pid) (alist-get pid pid-buffer-alist)) pids))
 
+(defvar my-claude-session-buffer-alist-functions
+  (list #'my--claude-live-process-buffer-alist)
+  "Functions that give the session buffers of processes.
+Each function takes no arguments and returns an alist from a PID to
+a session buffer.  Add a function for each type of session whose
+buffer is not the process buffer of its agent.  Use `add-hook' and
+`remove-hook' with no LOCAL argument to change this list.")
+
 (defun my--claude-process-buffer-alist ()
+  "Return the alists of `my-claude-session-buffer-alist-functions', appended.
+A provider that signals an error gives no entries, so that one type of
+session cannot stop the lookup for the other types."
+  (seq-mapcat #'my--claude-call-provider
+              my-claude-session-buffer-alist-functions))
+
+(defun my--claude-call-provider (provider)
+  "Return the alist of PROVIDER, or nil and a message if PROVIDER fails."
+  (condition-case err
+      (funcall provider)
+    (error
+     (message "Session provider %S failed: %s"
+              provider (error-message-string err))
+     nil)))
+
+(defun my--claude-live-process-buffer-alist ()
   "Return an alist from the PID of each process to its live buffer.
 A killed buffer can stay in a process until the process exits, so
 skip processes whose buffer is not live."
@@ -428,7 +455,7 @@ appended to COMMAND (for example, to resume a prior session).
 Uses `default-directory' as the buffer's working directory."
   (require 'vterm)
   (let* ((shell-cmd (my--llm-vterm-shell-line
-                     command extra-args (my--claude-ensure-server)))
+                     command extra-args (my-claude-ensure-server)))
          (buf       (generate-new-buffer buf-name)))
     (with-current-buffer buf
       (vterm-mode)
