@@ -1,19 +1,12 @@
 ---
+name: org-issue-add
 description: Log a problem in code, builds, or tests that exist as a numbered TRIAGE issue in ISSUES.org, with a Description heading and an optional Proposed Solutions subtree. Use when you find a defect in existing code and must record it for triage, not repair it now. Do not use it for a design question, a missing feature, or work that is not started. Use org-plan-add for those.
-argument-hint: "\"<problem description>\" [proposed solutions...]"
-allowed-tools: Read, Edit, Write, Bash(grep:*), Bash(test:*)
 ---
 
 # Log a new issue in ISSUES.org
 
 Goal: record a problem in `ISSUES.org` for triage at a later time. Do not
 plan a repair here.
-
-## Language
-
-Write the title, the description, and the solutions in Simplified
-Technical English (ASD-STE100). Load the
-`communication:simplified-technical-english` skill before you write them.
 
 ## What is an issue
 
@@ -65,9 +58,10 @@ child headings.
 
 An issue number is unique across `ISSUES.org` and `RESOLVED.org`. Do not
 use a number again. The next number is the largest number in the two
-files plus 1. The first issue is `1`.
+files plus 1. The first issue is `1`. Check `test -f RESOLVED.org` first,
+and search `ISSUES.org` alone if `RESOLVED.org` does not exist:
 
-```
+```sh
 grep -ohE '^\*+ (TRIAGE|PLANNED|RESOLVED|CANCELED) [0-9]+' ISSUES.org RESOLVED.org
 ```
 

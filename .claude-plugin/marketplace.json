@@ -4,12 +4,12 @@
     "name": "Samuel Bryant Johnson",
     "email": "samuel.bryant.johnson@gmail.com"
   },
-  "description": "Claude Code plugin for working in this personal Emacs config repo.",
+  "description": "Personal Emacs and org-planning skills plugin.",
   "plugins": [
     {
       "name": "emacs-interaction",
       "source": "./",
-      "description": "Claude Code tooling for working in this Emacs config repo: reloading edited elisp into the live session, driving Emacs via emacsclient, running the ERT test suites, reviewing elisp and GPTel-tool conventions, and maintaining a project's PLAN.org/ISSUES.org planning files."
+      "description": "Agent skills for working in Emacs Lisp repositories (reloading edited elisp into a live Emacs session, driving Emacs via emacsclient, running ERT test suites, reviewing elisp and GPTel tools) and maintaining project PLAN.org/ISSUES.org planning files."
     }
   ]
 }

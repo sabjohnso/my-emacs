@@ -1,7 +1,6 @@
 ---
+name: org-plan-depend
 description: Add or remove a dependency between two PLAN.org items. A :BLOCKED-BY: link records that an item must wait for a blocker, and the item goes to BLOCKED while a blocker is not DONE. Refuse a dependency that makes a cycle, that points at the item itself or at an ancestor of the item, or that points at a heading that does not exist. Use when one epic, feature, or task cannot start until another one is DONE, or when that condition stops.
-argument-hint: "<add|remove> \"<item>\" blocked-by \"<blocker>\""
-allowed-tools: Read, Edit, Bash(grep:*), Bash(test:*)
 ---
 
 # Add or remove a dependency in PLAN.org
@@ -10,11 +9,6 @@ Goal: record that one `PLAN.org` item cannot start until another item is
 `DONE`, and keep the state of the blocked item correct. The
 `org-plan-sync` skill sets a `BLOCKED` item back to `TODO` when all its
 blockers are `DONE`. This skill only adds and removes the links.
-
-## Language
-
-Write the report in Simplified Technical English (ASD-STE100). Load the
-`communication:simplified-technical-english` skill before you write it.
 
 ## Terms
 
@@ -59,10 +53,12 @@ only `PLAN.org`.
 1. Find a `CUSTOM_ID` with `grep -n '^:CUSTOM_ID: <id>$' PLAN.org
    COMPLETED.org`. The `^` and `$` anchors prevent a match on text in a
    description or a comment.
-2. Find a title with `grep -nE '^\*{1,3} [A-Z-]+ <title>( +:[^ ]+:)?$'
-   PLAN.org COMPLETED.org`. The end of the pattern permits only tags
-   after the title, so a longer title does not match. If more than one heading has the title, do not
-   guess. Report the matches with their `CUSTOM_ID` values and stop.
+2. Find a title with `grep -nE '^\*{1,3} [A-Z-]+ <escaped-title>( +:[^ ]+:)?$'
+   PLAN.org COMPLETED.org` (escaping regex metacharacters in `<title>`, or
+   matching literally after reading the headings). The end of the pattern
+   permits only tags after the title, so a longer title does not match. If
+   more than one heading has the title, do not guess. Report the matches
+   with their `CUSTOM_ID` values and stop.
 3. The item must be in `PLAN.org`. A blocker can be in `PLAN.org` or in
    `COMPLETED.org`.
 

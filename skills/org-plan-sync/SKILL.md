@@ -1,6 +1,6 @@
 ---
+name: org-plan-sync
 description: Set each open PLAN.org feature or epic whose children are all DONE or CANCELED to DONE, set each TODO feature or epic with a descendant that is IN-PROGRESS or DONE to IN-PROGRESS, set each BLOCKED item whose :BLOCKED-BY: blockers are all DONE back to TODO, then scan PLAN.org (and COMPLETED.org) for DONE nodes carrying a :CLOSES: link, and flip each linked ISSUES.org issue to RESOLVED. Flags (without auto-changing) a closing node that's CANCELED, a BLOCKED item with a CANCELED blocker, or a :CLOSES:/:PLAN-REF:/:BLOCKED-BY: link that no longer resolves. Use right after marking a PLAN.org item DONE, or whenever ISSUES.org's states might be stale relative to PLAN.org.
-allowed-tools: Read, Edit, Bash(grep:*), Bash(test:*)
 ---
 
 # Sync ISSUES.org states from PLAN.org
@@ -65,9 +65,12 @@ skill is driven from the plan side, not the issue side.
 1. **Unblock the items in `PLAN.org`.** Find each `BLOCKED` heading:
    `grep -nE '^\*{1,3} BLOCKED ' PLAN.org`. Read the `:BLOCKED-BY:` links
    in its drawer. Collect the blocker `CUSTOM_ID` values of all
-   `BLOCKED` items first. Then find all blockers with one command,
-   `grep -B2 -E '^:CUSTOM_ID: (<id1>|<id2>|...)$' PLAN.org COMPLETED.org`,
-   and read the state of each blocker.
+   `BLOCKED` items first. Then locate all blockers across `PLAN.org` and
+   (if it exists) `COMPLETED.org` — e.g.
+   `grep -nE '^:CUSTOM_ID: (<id1>|<id2>|...)$' PLAN.org COMPLETED.org`
+   or by reading the files — and read the TODO keyword of each blocker's
+   enclosing heading (do not assume `:CUSTOM_ID:` is always the first
+   property in its `:PROPERTIES:` drawer).
    A blocker is open when its state is not `DONE` and not `CANCELED`.
    Apply exactly one of:
    - **All blockers are `DONE`** → set the item to `TODO`. Change only
@@ -86,18 +89,18 @@ skill is driven from the plan side, not the issue side.
    parent. If this step sets a parent to `TODO`, apply step 0 again
    to that parent and to its epic. Step 0 can then complete the parent
    or set it to `IN-PROGRESS`. This step examines only
-   `BLOCKED` items. The `org-plan-reviewer` agent finds a cycle and a
+   `BLOCKED` items. The `org-plan-review` skill finds a cycle and a
    `TODO` item with an open blocker.
-2. Find every node in `PLAN.org` (and `COMPLETED.org`, for a fix whose epic
-   was archived before its issue) that has a `:CLOSES:` property, and read
-   the TODO state of its enclosing heading:
-   `grep -B<n> '^:CLOSES:' PLAN.org COMPLETED.org` (or read the files) to
-   pair each `:CLOSES:` with the heading above it.
+2. Find every node in `PLAN.org` (and `COMPLETED.org` if it exists —
+   check with `test -f COMPLETED.org` — for a fix whose epic was archived
+   before its issue) that has a `:CLOSES:` property, and read the TODO
+   state of its enclosing heading (by reading the files or grepping
+   `'^:CLOSES:'` with enough context to reach the heading above it).
 3. For each, extract the target issue from the link
    (`[[file:ISSUES.org::#issue-<n>][...]]`) and locate that issue in
-   `ISSUES.org`: `grep -B2 '^:CUSTOM_ID: issue-<n>$' ISSUES.org` (anchored
-   to line start so a mention of the string in prose or a comment doesn't
-   false-positive) to find the enclosing heading and read its state.
+   `ISSUES.org` by matching `^:CUSTOM_ID: issue-<n>$` (anchored to line
+   start so a mention of the string in prose or a comment doesn't
+   false-positive) and reading the state of its enclosing heading.
 4. Apply exactly one of, keyed on the *closing node's* state:
    - **Closing node is `DONE`** and the issue is `PLANNED` → flip the issue
      to `RESOLVED`. This is the only automatic transition this skill makes.

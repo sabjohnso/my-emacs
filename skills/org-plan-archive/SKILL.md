@@ -1,18 +1,19 @@
 ---
+name: org-plan-archive
 description: Periodic maintenance — sync ISSUES.org states from PLAN.org, then move every RESOLVED issue into RESOLVED.org and every fully-DONE epic from PLAN.org into COMPLETED.org, rewriting any cross-file links that moved. Use when the user asks to archive completed planning work, or on a periodic cleanup pass over PLAN.org/ISSUES.org.
-allowed-tools: Read, Edit, Write, Bash(grep:*), Bash(test:*)
 ---
 
 # Archive resolved issues and completed epics
 
-Goal: the periodic cleanup pass CLAUDE.md describes — move finished work out
+Goal: perform the periodic cleanup pass — move finished work out
 of the active `PLAN.org`/`ISSUES.org` files and into their append-only
 archives, `COMPLETED.org` and `RESOLVED.org`, without breaking any
 `:PLAN-REF:`/`:CLOSES:`/`:BLOCKED-BY:` link in the process.
 
 ## Preconditions
 
-All four files must exist — run `org-plan-init` first if any are missing.
+All four planning/archive files (`PLAN.org`, `ISSUES.org`, `RESOLVED.org`,
+and `COMPLETED.org`) must exist — run `org-plan-init` first if any are missing.
 
 ## Steps
 

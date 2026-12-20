@@ -1,7 +1,6 @@
 ---
+name: org-plan-add
 description: Add an epic, feature, or task heading with its description to PLAN.org at the correct depth. Create missing parent epic and feature headings, assign a unique CUSTOM_ID, and apply a theme tag if one is given. Use when new planned work (an epic, a feature under an epic, or a task under a feature) must go in PLAN.org. Also use it for design work and for work that is not started, because these are not issues.
-argument-hint: "<epic|feature|task> \"<title>\" [under \"<parent title>\"] [:theme:] [\"<description>\"]"
-allowed-tools: Read, Edit, Write, Bash(grep:*), Bash(test:*)
 ---
 
 # Add a heading to PLAN.org
@@ -9,12 +8,6 @@ allowed-tools: Read, Edit, Write, Bash(grep:*), Bash(test:*)
 Goal: put a new epic, feature, or task in `PLAN.org` at the correct depth.
 Obey the conventions of the file. Do not change the headings that
 exist.
-
-## Language
-
-Write the title and the description in Simplified Technical English
-(ASD-STE100). Load the `communication:simplified-technical-english` skill
-before you write them.
 
 ## Only backlog items
 
@@ -77,9 +70,10 @@ Make a slug from the heading text. Use lowercase. Use hyphens between
 words. Remove punctuation. Add a prefix for the level: `epic-<slug>`,
 `feature-<slug>`, or `task-<slug>`.
 
-1. Look for the same value in `PLAN.org` and `COMPLETED.org`, because an
-   archived epic can have the same slug:
-   `grep -o '^:CUSTOM_ID: .*' PLAN.org COMPLETED.org`.
+1. Look for the same value in `PLAN.org` and (if it exists) `COMPLETED.org`,
+   because an archived epic can have the same slug: check `test -f COMPLETED.org`
+   first, then run `grep -o '^:CUSTOM_ID: .*' PLAN.org COMPLETED.org` (or
+   `PLAN.org` alone if `COMPLETED.org` does not exist).
    The `^` anchor prevents a match on the text in a description or a
    comment.
 2. If the slug exists, add a number suffix (`-2`, `-3`, and so on).

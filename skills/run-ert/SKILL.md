@@ -1,20 +1,32 @@
 ---
-description: Run this repo's ERT (Emacs Lisp Regression Testing) suites — test-my-themes.el and test-my-gptel.el — via emacs --batch, and interpret pass/fail output. Use whenever a change to my-theme-palette.el, a my-<name>-theme.el file, or my-gptel.el needs to be verified against its test suite, or when the user asks to run the elisp tests.
-argument-hint: "[test file, or none for all]"
-allowed-tools: Bash(emacs --batch:*)
+name: run-ert
+description: Run an Emacs Lisp repository's ERT (Emacs Lisp Regression Testing) suites — via the project's test runner (Makefile, Cask, Eldev, Eask) when present, or directly via emacs --batch — and interpret pass/fail output. Use whenever Emacs Lisp changes need test verification or when the user asks to run ERT tests.
 ---
 
-# Run the ERT test suites
+# Run ERT test suites
 
-Goal: execute this repo's Emacs Lisp test suites and report which tests passed or failed, with enough detail to act on a failure.
+Goal: execute an Emacs Lisp repository's ERT test suites reliably and report which tests passed or failed with enough detail to act on any failure.
 
 ## Steps
 
-1. Determine scope: a specific test file if named, otherwise run all test files present. `test-my-themes.el` has real tests; `test-my-gptel.el` is currently a stub containing only `(require 'ert)` and has no tests to run — skip it unless it has since gained `ert-deftest` forms.
-2. Run from the repo root so `-L .` resolves the load path:
-   ```
-   emacs --batch -L . -l test-my-themes.el -f ert-run-tests-batch-and-exit
-   ```
-3. Read the batch output: ERT reports a summary line (`Ran N tests, M unexpected`) and, for each failure, the test name, the failing form, and the expected vs. actual value.
-4. If a test fails, report the specific test name and the expected/actual mismatch — do not just say "tests failed." If the failure looks like a load error rather than an assertion failure (a Lisp error printed before ERT's summary line), say so explicitly; that means the file didn't load, not that a test's logic failed.
-5. Do not modify test files to make a failure disappear unless the user asks for that — report the failure and let the user decide whether the test or the implementation is wrong.
+1. **Determine scope and project runner:**
+   - Check whether the user named a specific test file, test selector, or suite.
+   - Look at the repository root for an existing test runner (`Makefile`, `Cask`, `Eldev`, `Eask`, etc.). Prefer the project's own runner (for example `make test` or a per-suite target like `make test-<suite>`) because it already configures load paths, ELPA dependencies, and `load-prefer-newer`.
+2. **Fall back to direct `emacs --batch` when no runner covers the requested test:**
+   - Discover ERT test files (commonly `test-*.el`, `*-test.el`, or `test/*.el` containing `ert-deftest`). Skip files that contain no `ert-deftest` forms.
+   - Run from the repository root with `(setq load-prefer-newer t)` so stale `.elc` byte-compiled files never shadow newer `.el` edits:
+     ```sh
+     emacs --batch -L . --eval '(setq load-prefer-newer t)' -l <test-file.el> -f ert-run-tests-batch-and-exit
+     ```
+   - Add extra `-L <dir>` flags (and package initialization if needed) when the tests depend on subdirectories or installed ELPA packages.
+   - To run a subset of tests in a file, pass a selector:
+     ```sh
+     emacs --batch -L . --eval '(setq load-prefer-newer t)' -l <test-file.el> --eval '(ert-run-tests-batch-and-exit "selector-regexp")'
+     ```
+3. **Read and interpret the output:**
+   - ERT prints a summary line (`Ran N tests, M unexpected`) and, for each failure, the test name, failing form, and expected vs. actual values.
+   - Distinguish **load/compile errors** (a Lisp error printed before ERT's summary line) from **assertion failures** — a load error means the file failed to load or missed a dependency, not that a test assertion failed.
+4. **Report clearly:**
+   - State the command run, total passed/failed counts, and for every failure include the specific test name and expected/actual mismatch (or the raw load error).
+5. **Do not silence failures:**
+   - Do not weaken or modify tests merely to make a failure disappear unless the user asks for that — report the failure so the user can decide whether the test or the implementation should change.

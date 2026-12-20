@@ -1,14 +1,13 @@
 ---
+name: org-plan-init
 description: Create PLAN.org, ISSUES.org, RESOLVED.org, COMPLETED.org, and REQUIREMENTS.org at the root of a project with the correct #+TODO headers and conventions, for each of the five files that do not exist. Use when the user asks to set up planning files in a project, or when another org-plan-*/org-issue-* skill finds that one of these files is missing.
-argument-hint: "[project root, or none for current directory]"
-allowed-tools: Read, Write, Edit, Bash(ls:*), Bash(test:*)
 ---
 
 # Initialize the planning files
 
 Goal: create the private planning files of a project with a consistent
-header. The other `org-plan-*` and `org-issue-*` skills and the
-`org-plan-reviewer` agent use this header.
+header. The other `org-plan-*` and `org-issue-*` skills (including
+`org-plan-review`) use this header.
 
 | File               | Contents                                                     |
 |--------------------|--------------------------------------------------------------|
@@ -17,13 +16,6 @@ header. The other `org-plan-*` and `org-issue-*` skills and the
 | `RESOLVED.org`     | The archive of resolved issues.                               |
 | `COMPLETED.org`    | The archive of completed epics.                               |
 | `REQUIREMENTS.org` | The requirements of the project, as prose. No TODO keywords. |
-
-## Language
-
-Write all prose in these files in Simplified Technical English
-(ASD-STE100). This includes the header comments below, descriptions,
-and requirements. Load the `communication:simplified-technical-english`
-skill before you write prose.
 
 ## Scope
 

@@ -30,20 +30,51 @@ BATCH_FULL = $(BATCH) \
 
 COMPILE_FILES = my-racket-extras.el my-gptel.el my-closet.el my-granule-mode.el my-reading-mode.el my-fold-ellipsis.el my-claude-transcript.el
 
-# Claude Code plugin. The marketplace manifest owns both names, and the
-# CLI resolves the plugin through it. Read the names; do not repeat them.
+# Plugin and skill installation for Claude Code, Antigravity, and Codex.
+# Each manifest owns its plugin/marketplace names; read them rather than repeating.
 CLAUDE           ?= claude
-MARKETPLACE_JSON ?= .claude-plugin/marketplace.json
-MARKETPLACE       = $(call manifest-field,.name)
-PLUGIN            = $(call manifest-field,.plugins[0].name)
-PLUGIN_ID         = $(PLUGIN)@$(MARKETPLACE)
+AGY              ?= agy
+CODEX_HOME       ?= $(HOME)/.codex
+CODEX_SKILLS_DIR ?= $(CODEX_HOME)/skills
 
-# Read one field of the marketplace manifest. Stop make if the field is empty.
-manifest-field = $(or $(shell jq -er '$(1)' $(MARKETPLACE_JSON) 2>/dev/null),\
-  $(error No $(1) in $(MARKETPLACE_JSON)))
+MARKETPLACE_JSON ?= .claude-plugin/marketplace.json
+AGY_PLUGIN_JSON  ?= .antigravity-plugin/plugin.json
+
+# Read one field of a JSON manifest. Stop make if the field is empty.
+json-field = $(or $(shell jq -er '$(2)' $(1) 2>/dev/null),\
+  $(error No $(2) in $(1)))
+
+MARKETPLACE    = $(call json-field,$(MARKETPLACE_JSON),.name)
+PLUGIN         = $(call json-field,$(MARKETPLACE_JSON),.plugins[0].name)
+PLUGIN_ID      = $(PLUGIN)@$(MARKETPLACE)
+AGY_PLUGIN     = $(call json-field,$(AGY_PLUGIN_JSON),.name)
+CODEX_MANIFEST = $(CODEX_SKILLS_DIR)/.$(AGY_PLUGIN).manifest
+
+define sync-codex-skills
+	set -eu; \
+	mkdir -p "$(CODEX_SKILLS_DIR)"; \
+	if [ -f "$(CODEX_MANIFEST)" ]; then \
+	  while IFS= read -r old; do \
+	    case "$$old" in ""|*/*|.|..) continue ;; esac; \
+	    if [ ! -d "$(CURDIR)/skills/$$old" ]; then rm -rf "$(CODEX_SKILLS_DIR)/$$old"; fi; \
+	  done < "$(CODEX_MANIFEST)"; \
+	fi; \
+	: > "$(CODEX_MANIFEST)"; \
+	for d in "$(CURDIR)"/skills/*/; do \
+	  [ -f "$${d}SKILL.md" ] || continue; \
+	  name=$$(basename "$$d"); \
+	  rm -rf "$(CODEX_SKILLS_DIR)/$$name"; \
+	  cp -R "$${d%/}" "$(CODEX_SKILLS_DIR)/$$name"; \
+	  printf '%s\n' "$$name" >> "$(CODEX_MANIFEST)"; \
+	done
+endef
 
 .PHONY: all compile test test-themes test-gptel test-claude-vterm test-agent-shell test-claude-transcript test-reading-mode test-fold-ellipsis
-.PHONY: test-plugin-make plugin-install plugin-update help
+.PHONY: test-plugin-make help
+.PHONY: plugin-install plugin-update
+.PHONY: plugin-install-claude plugin-update-claude
+.PHONY: plugin-install-antigravity plugin-update-antigravity
+.PHONY: plugin-install-codex plugin-update-codex
 
 all: compile ## Byte-compile the Emacs Lisp files (default)
 
@@ -77,19 +108,43 @@ test-fold-ellipsis: ## Run the fold ellipsis tests
 test-plugin-make: ## Run the Makefile tests
 	./test-plugin-make.sh
 
+# Umbrella targets: install or update for Claude Code, Antigravity, and Codex.
+plugin-install: plugin-install-claude plugin-install-antigravity plugin-install-codex ## Install skills/plugins for Claude Code, Antigravity, and Codex
+
+plugin-update: plugin-update-claude plugin-update-antigravity plugin-update-codex ## Update skills/plugins for Claude Code, Antigravity, and Codex
+
 # Register this repository as a marketplace, then install its plugin.
-plugin-install: ## Install the Claude Code plugin
+plugin-install-claude: ## Install the Claude Code plugin
 	$(CLAUDE) plugin marketplace add $(CURDIR)
 	$(CLAUDE) plugin install --scope user $(PLUGIN_ID)
 
 # Read the marketplace again from this repository, then update the plugin.
 # Claude Code applies the update after a restart.
-plugin-update: ## Update the Claude Code plugin
+plugin-update-claude: ## Update the Claude Code plugin
 	$(CLAUDE) plugin marketplace update $(MARKETPLACE)
 	$(CLAUDE) plugin update --scope user $(PLUGIN_ID)
+
+# Validate and install this repository as an Antigravity plugin.
+plugin-install-antigravity: ## Install the Antigravity plugin
+	$(AGY) plugin validate $(CURDIR) --strict
+	$(AGY) plugin install $(CURDIR)
+
+# Reinstall the Antigravity plugin from this repository to pick up changes.
+plugin-update-antigravity: ## Update the Antigravity plugin
+	$(AGY) plugin validate $(CURDIR) --strict
+	$(AGY) plugin uninstall $(AGY_PLUGIN)
+	$(AGY) plugin install $(CURDIR)
+
+# Sync skills into Codex's user skills directory ($CODEX_HOME/skills).
+plugin-install-codex: ## Install the Codex skills
+	$(sync-codex-skills)
+
+# Re-sync skills into Codex's user skills directory and prune removed skills.
+plugin-update-codex: ## Update the Codex skills
+	$(sync-codex-skills)
 
 # List each target that has a "## description" comment on its rule line.
 # To add a target to this list, put such a comment on its rule line.
 help:
-	@awk -F ':.*## ' '/^[A-Za-z0-9_-]+:.*## / { printf "  %-20s %s\n", $$1, $$2 }' \
+	@awk -F ':.*## ' '/^[A-Za-z0-9_-]+:.*## / { printf "  %-28s %s\n", $$1, $$2 }' \
 	  $(MAKEFILE_LIST)

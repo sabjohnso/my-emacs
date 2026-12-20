@@ -1,7 +1,6 @@
 ---
+name: org-plan-migrate
 description: Convert a project's old-format planning files (flat unnumbered ISSUES.org with prose "Proposed solutions" lists, PLAN.org nodes carrying :ISSUE-REF:) to the current format — numbered issues with Description/Proposed Solutions subtrees, :CLOSES: links, a PLAN.org that contains only backlog items with descriptions, and requirements in REQUIREMENTS.org. Use once per project when its planning files predate the numbered-issue format, or when PLAN.org contains requirements.
-argument-hint: "[project root, or none for current directory]"
-allowed-tools: Read, Edit, Write, Bash(grep:*), Bash(test:*), Bash(cp:*)
 ---
 
 # Migrate planning files to the numbered-issue format
@@ -25,17 +24,12 @@ it on a project that has numbered issues but has requirements in
 `PLAN.org` or `COMPLETED.org` header with no `BLOCKED(b)`. It is not part
 of the normal `add`/`plan`/`sync`/`archive` cycle.
 
-## Language
-
-Write all new text (descriptions, headings, and the report) in Simplified
-Technical English (ASD-STE100). Load the
-`communication:simplified-technical-english` skill before you write it.
-Do not rewrite text that exists only to change its language.
-
 ## Idempotence and safety
 
 1. **Do not number the issues two times.** Before changing anything, detect
-   new-format markers: any numbered issue heading
+   new-format markers across whichever of the files exist (check optional
+   `RESOLVED.org` and `COMPLETED.org` with `test -f` first): any numbered
+   issue heading
    (`grep -qE '^\*+ (TRIAGE|PLANNED|RESOLVED|CANCELED) [0-9]+' ISSUES.org
    RESOLVED.org`) or any `:CLOSES:` property
    (`grep -q '^:CLOSES:' PLAN.org COMPLETED.org`). If either is present,
@@ -143,7 +137,7 @@ every link rewrite below keys off it.
 
 ## After migrating
 
-Run the `org-plan-reviewer` agent. It checks each new-format rule. It
+Run the `org-plan-review` skill. It checks each new-format rule. It
 reports each item that the migration flagged for a human (an accepted
 solution with no mark, a body that is not a description, an epic or a
 feature with no description) as a finding.

@@ -1,0 +1,8 @@
+{
+  "name": "emacs-interaction",
+  "description": "Agent skills for working in Emacs Lisp repositories (reloading edited elisp into a live Emacs session, driving Emacs via emacsclient, running ERT test suites, reviewing elisp and GPTel tools) and maintaining project PLAN.org/ISSUES.org planning files.",
+  "version": "0.7.0",
+  "author": {
+    "name": "Samuel Bryant Johnson"
+  }
+}
