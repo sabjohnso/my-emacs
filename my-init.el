@@ -807,6 +807,20 @@ commands to use in that buffer."
 (add-to-list 'auto-mode-alist '("\\.xsd\\'" . xml-mode))
 (add-to-list 'auto-mode-alist `("Pipfile" . toml-mode))
 (add-to-list 'auto-mode-alist '("\\.xslt\\'" . xml-mode))
+
+(defun my-schematron-p ()
+  "Return non-nil if the current .sch file looks like Schematron."
+  (and buffer-file-name
+       (string-match-p "\\.sch\\'" buffer-file-name)
+       (save-excursion
+         (goto-char (point-min))
+         (skip-chars-forward " \t\r\n")
+         (looking-at-p
+          "<\\(?:[!?]\\|\\(?:[[:alnum:]_.-]+:\\)?schema[[:space:]/>]\\)"))))
+
+;; Leave other .sch files to the default Scheme association.
+(add-to-list 'magic-mode-alist '(my-schematron-p . nxml-mode))
+
 (add-hook 'nxml-mode-hook
 	  (lambda ()
 	     (require 'rng-loc)
