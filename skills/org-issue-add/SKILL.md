@@ -40,7 +40,7 @@ If `ISSUES.org` does not exist at the project root, run the
 ## Issue schema
 
 Each issue is a depth-1 `TRIAGE` heading. The title is the issue number
-and then a descriptive title. Each issue has these subheadings:
+and then a descriptive but very concise title. Each issue has these subheadings:
 
 - A `** Description` heading. It is necessary. It tells where the
   problem is (a file, a function, a test, or a build step) and what the
